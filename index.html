@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; connect-src 'self' https://script.google.com https://*.googleusercontent.com;" />
+  <title>فوتسال بچه‌ها | حضور و غیاب و حسابداری</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { font-family: 'Vazirmatn', sans-serif; }
+    body {
+      background: radial-gradient(circle at top, #152238 0%, #090d16 65%, #05070c 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .barca-gradient {
+      background: linear-gradient(135deg, #a50044 0%, #004d98 100%);
+    }
+  </style>
+</head>
+<body class="pb-14">
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxfogPubPmK5PkU7chX2iWJkwGTTr5LP9jg9h0TQOdpoi_3z3ZkjShkJZRNtHI0BeY/exec";
+  </script>
+
+  <header class="barca-gradient shadow-xl border-b border-white/10">
+    <div class="max-w-5xl mx-auto px-4 py-5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-black/30 border border-amber-400/40 flex items-center justify-center text-2xl">
+          ⚽
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-white">باشگاه فوتسال دوستانه</h1>
+          <p id="sessionInfo" class="text-xs sm:text-sm text-amber-200/90 mt-0.5">در حال دریافت اطلاعات جلسه...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="refreshData()" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs sm:text-sm font-medium transition">
+          🔄 بروزرسانی
+        </button>
+        <button onclick="openAdminModal()" class="px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 hover:bg-amber-300 text-xs sm:text-sm font-bold transition">
+          🔐 پنل مدیر
+        </button>
+      </div>
+    </div>
+
+    <nav id="tabBar" class="max-w-5xl mx-auto px-4 pb-4 flex gap-2" role="tablist" aria-label="بخش‌ها">
+      <button type="button" role="tab" data-tab="register" onclick="switchTab('register')" class="flex-1 px-3 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-medium transition">✍️ ثبت وضعیت</button>
+      <button type="button" role="tab" data-tab="players" onclick="switchTab('players')" class="flex-1 px-3 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-medium transition">👥 بازیکنان <span id="tabPlayersCount" class="ms-1 text-[11px] px-1.5 py-0.5 rounded-full bg-black/25">0</span></button>
+      <button type="button" role="tab" data-tab="guests" onclick="switchTab('guests')" class="flex-1 px-3 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-medium transition">🎟️ مهمان‌ها <span id="tabGuestsCount" class="ms-1 text-[11px] px-1.5 py-0.5 rounded-full bg-black/25">0</span></button>
+    </nav>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 mt-6 space-y-6">
+    <!-- کارت اطلاعات جلسه و حساب -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="glass-card rounded-2xl p-4 space-y-1.5">
+        <div class="text-xs text-slate-400">📍 محل و زمان بازی</div>
+        <div id="locationText" class="font-bold text-sm sm:text-base text-white">-</div>
+        <div id="dateTimeText" class="text-xs text-amber-300">-</div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 space-y-1.5">
+        <div class="text-xs text-slate-400">💳 شماره کارت واریز سهم</div>
+        <div id="cardNumberText" class="font-bold text-sm sm:text-base tracking-wider text-emerald-300" dir="ltr">-</div>
+        <div id="cardOwnerText" class="text-xs text-slate-300">-</div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 space-y-1.5">
+        <div class="text-xs text-slate-400">💰 برآورد سهم هر نفر</div>
+        <div id="perPlayerShare" class="font-extrabold text-base sm:text-lg text-amber-400">-</div>
+        <div id="rentSummary" class="text-xs text-slate-400">-</div>
+      </div>
+    </section>
+
+    <!-- فرم ثبت وضعیت و پرداخت بازیکن -->
+    <section id="tab-register" data-tab-panel="register" role="tabpanel" class="glass-card rounded-2xl p-5 space-y-4">
+      <h2 class="text-base sm:text-lg font-bold text-amber-300">✍️ ثبت وضعیت حضور و پرداخت</h2>
+      <form id="playerForm" onsubmit="submitPlayer(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <input id="playerName" maxlength="60" type="text" required placeholder="نام و نام خانوادگی"
+          class="rounded-xl bg-slate-900/90 border border-slate-700 px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-400" />
+
+        <input id="playerPhone" maxlength="20" type="tel" placeholder="شماره موبایل (اختیاری)"
+          class="rounded-xl bg-slate-900/90 border border-slate-700 px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-400" />
+
+        <select id="playerStatus"
+          class="rounded-xl bg-slate-900/90 border border-slate-700 px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-400">
+          <option value="present">✅ حاضر هستم</option>
+          <option value="absent">❌ غایبم</option>
+          <option value="unknown">❓ نامشخص</option>
+        </select>
+
+        <select id="playerPayType"
+          class="rounded-xl bg-slate-900/90 border border-slate-700 px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-400">
+          <option value="session">پرداخت جلسه‌ای</option>
+          <option value="monthly">پرداخت ماهانه</option>
+        </select>
+
+        <input id="paidAmount" min="0" max="10000000000" type="number" placeholder="مبلغ واریزی (تومان)"
+          class="rounded-xl bg-slate-900/90 border border-slate-700 px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-400" />
+
+        <label class="rounded-xl bg-slate-900/70 border border-dashed border-slate-600 px-3.5 py-2 text-xs text-slate-300 flex items-center justify-between cursor-pointer hover:border-amber-400">
+          <span>🧾 عکس فیش واریزی</span>
+          <input id="receiptInput" type="file" accept="image/*" class="hidden" />
+          <span id="receiptName" class="text-amber-300 truncate max-w-[110px]">انتخاب</span>
+        </label>
+
+        <label class="rounded-xl bg-slate-900/70 border border-dashed border-slate-600 px-3.5 py-2 text-xs text-slate-300 flex items-center justify-between cursor-pointer hover:border-amber-400">
+          <span>🖼️ عکس پروفایل</span>
+          <input id="avatarInput" type="file" accept="image/*" class="hidden" />
+          <span id="avatarName" class="text-sky-300 truncate max-w-[110px]">انتخاب</span>
+        </label>
+
+        <button type="submit" id="submitPlayerBtn"
+          class="rounded-xl barca-gradient hover:opacity-95 text-white font-bold text-sm py-2.5 px-4 transition shadow-lg">
+          💾 ثبت اطلاعات
+        </button>
+      </form>
+      <p id="formFeedback" class="text-xs text-emerald-400 min-h-[18px]"></p>
+    </section>
+
+    <!-- لیست بازیکنان -->
+    <section id="tab-players" data-tab-panel="players" role="tabpanel" class="hidden glass-card rounded-2xl p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base sm:text-lg font-bold text-white">👥 لیست بازیکنان</h2>
+        <span id="playersCountBadge" class="text-xs px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">0 نفر</span>
+      </div>
+      <div id="playersList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- بخش مهمان‌ها -->
+    <section id="tab-guests" data-tab-panel="guests" role="tabpanel" class="hidden glass-card rounded-2xl p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base sm:text-lg font-bold text-white">🎟️ مهمان‌های جلسه</h2>
+        <span id="guestsCountBadge" class="text-xs px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">0 مهمان</span>
+      </div>
+
+      <form onsubmit="submitGuest(event)" class="flex flex-col sm:flex-row gap-3">
+        <input id="guestName" maxlength="60" type="text" required placeholder="نام مهمان"
+          class="flex-1 rounded-xl bg-slate-900/90 border border-slate-700 px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-400" />
+        <input id="invitedBy" maxlength="60" type="text" required placeholder="دعوت‌شده توسط (نام بازیکن)"
+          class="flex-1 rounded-xl bg-slate-900/90 border border-slate-700 px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-400" />
+        <button type="submit"
+          class="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm px-5 py-2.5 transition">
+          ➕ افزودن مهمان
+        </button>
+      </form>
+
+      <div id="guestsList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+    </section>
+  </main>
+
+  <!-- مودال رمز و پنل مدیر -->
+  <div id="adminModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50 overflow-y-auto">
+    <div class="glass-card w-full max-w-2xl rounded-2xl p-6 space-y-5 my-8 border border-amber-400/30">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <h3 class="text-lg font-bold text-amber-300">🔐 مدیریت باشگاه</h3>
+        <button onclick="closeAdminModal()" class="text-slate-400 hover:text-white text-xl">✕</button>
+      </div>
+
+      <div id="adminLoginBox" class="space-y-3">
+        <p class="text-sm text-slate-300">رمز مدیر را وارد کنید:</p>
+        <div class="flex gap-2">
+          <input id="adminPasswordInput" maxlength="100" autocomplete="current-password" type="password" placeholder="رمز عبور"
+            class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-400" />
+          <button onclick="loginAdmin()"
+            class="rounded-xl bg-amber-400 text-slate-950 font-bold px-5 py-2.5 text-sm hover:bg-amber-300 transition">
+            ورود
+          </button>
+        </div>
+        <p id="adminLoginError" class="text-xs text-rose-400"></p>
+      </div>
+
+      <div id="adminPanelBox" class="hidden space-y-6">
+        <div class="flex flex-wrap gap-2">
+          <button onclick="runAdminAction('resetWeek')"
+            class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold">
+            🔁 ریست هفتگی (حفظ ماهانه‌ها)
+          </button>
+          <button onclick="runAdminAction('resetMonth')"
+            class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold">
+            🗓️ ریست کامل سر برج
+          </button>
+        </div>
+
+        <div class="space-y-2 border-t border-white/10 pt-4">
+          <h4 class="text-sm font-bold text-amber-300">⚙️ تنظیمات جلسه و حساب</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+            <input id="setDate" type="text" placeholder="تاریخ جلسه" class="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2" />
+            <input id="setTime" type="text" placeholder="ساعت جلسه" class="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2" />
+            <input id="setLocation" type="text" placeholder="محل برگزاری" class="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2" />
+            <input id="setCardNumber" type="text" placeholder="شماره کارت" class="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2" />
+            <input id="setCardOwner" type="text" placeholder="صاحب کارت" class="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2" />
+            <input id="setTotalRent" type="number" placeholder="اجاره هر جلسه (تومان)" class="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2" />
+            <input id="setMonthSessions" type="number" placeholder="تعداد جلسات ماه" class="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2" />
+            <input id="setNewPassword" maxlength="100" autocomplete="new-password" type="password" placeholder="رمز جدید مدیر (اختیاری)" class="rounded-xl bg-slate-900 border border-slate-700 px-3 py-2" />
+          </div>
+          <button onclick="saveSettingsAdmin()"
+            class="mt-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-bold">
+            💾 ذخیره تنظیمات
+          </button>
+        </div>
+
+        <div class="space-y-3 border-t border-white/10 pt-4">
+          <h4 class="text-sm font-bold text-amber-300">👥 تعیین بازیکنان و سهم هر نفر</h4>
+          <div class="rounded-xl bg-slate-900/90 border border-white/10 p-3 grid grid-cols-3 gap-2 text-center text-xs">
+            <div><div class="text-slate-400">اجاره جلسه</div><div id="adminRentText" class="font-bold text-white mt-1">-</div></div>
+            <div><div class="text-slate-400">تعداد نفرات</div><div id="adminCountText" class="font-bold text-white mt-1">-</div></div>
+            <div><div class="text-slate-400">سهم هر نفر</div><div id="adminShareText" class="font-extrabold text-amber-400 mt-1">-</div></div>
+          </div>
+          <div id="adminCountDetail" class="text-[11px] text-slate-400"></div>
+          <div class="flex gap-2">
+            <input id="adminNewPlayerName" type="text" maxlength="60" placeholder="نام بازیکن ثابت" class="flex-1 min-w-0 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm" />
+            <button onclick="adminAddPlayerUI()" class="shrink-0 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-bold">➕ افزودن</button>
+          </div>
+          <p class="text-[11px] text-slate-400">بازیکنان ثابت (📌) در ریست‌ها حذف نمی‌شوند و تا وقتی «غایب» نشوند در تقسیم اجاره حساب می‌شوند.</p>
+        </div>
+
+        <div id="adminPlayersList" class="space-y-2 border-t border-white/10 pt-4"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let state = { settings: {}, players: [], guests: [] };
+    let adminToken = "";            // توکن موقت مدیر (فقط در حافظه، نه رمز)
+    let adminExtra = new Map();     // id -> { receiptUrl } (فقط بعد از ورود مدیر)
+    let receiptBase64 = "";
+    let avatarBase64 = "";
+
+    const MAX_INPUT_BYTES = 15 * 1024 * 1024;
+    const MAX_B64_CHARS = 5500000;
+
+    // ---------- امنیت: escape و اعتبارسنجی آدرس ----------
+    function escapeHtml(v) {
+      return String(v === undefined || v === null ? "" : v)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function safeUrl(u) {
+      try {
+        const url = new URL(String(u || ""));
+        return url.protocol === "https:" ? url.href : "";
+      } catch (e) { return ""; }
+    }
+
+    function pick(map, key, fallback) {
+      return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : fallback;
+    }
+
+    async function postJSON(payload) {
+      const res = await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify(payload) });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return await res.json();
+    }
+
+    // ---------- عکس: کوچک‌سازی قبل از ارسال ----------
+    function readAsDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function loadImage(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("decode")); };
+        img.src = url;
+      });
+    }
+
+    async function fileToBase64(file, maxDim) {
+      if (!file.type || file.type.indexOf("image/") !== 0) throw new Error("فقط فایل عکس مجاز است.");
+      if (file.size > MAX_INPUT_BYTES) throw new Error("حجم عکس زیاد است (حداکثر ۱۵ مگابایت).");
+      let out;
+      try {
+        const img = await loadImage(file);
+        const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.max(1, Math.round(img.naturalWidth * scale));
+        const h = Math.max(1, Math.round(img.naturalHeight * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        out = canvas.toDataURL("image/jpeg", 0.82);
+      } catch (e) {
+        out = await readAsDataURL(file);
+      }
+      if (out.length > MAX_B64_CHARS) throw new Error("حجم عکس بعد از فشرده‌سازی هنوز زیاد است.");
+      return out;
+    }
+
+    document.getElementById("receiptInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        receiptBase64 = await fileToBase64(file, 1600);
+        document.getElementById("receiptName").textContent = file.name;
+      } catch (err) {
+        receiptBase64 = "";
+        e.target.value = "";
+        document.getElementById("receiptName").textContent = "انتخاب";
+        document.getElementById("formFeedback").textContent = "❌ " + err.message;
+      }
+    });
+
+    document.getElementById("avatarInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        avatarBase64 = await fileToBase64(file, 512);
+        document.getElementById("avatarName").textContent = file.name;
+      } catch (err) {
+        avatarBase64 = "";
+        e.target.value = "";
+        document.getElementById("avatarName").textContent = "انتخاب";
+        document.getElementById("formFeedback").textContent = "❌ " + err.message;
+      }
+    });
+
+    function formatMoney(num) {
+      const n = Number(num || 0);
+      return n.toLocaleString("fa-IR") + " تومان";
+    }
+
+    // ---------- دریافت اطلاعات ----------
+    async function refreshData() {
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=getData`);
+        const data = await res.json();
+        if (data.status === "success") {
+          state.settings = data.settings || {};
+          state.players = data.players || [];
+          state.guests = data.guests || [];
+          if (adminToken) await loadAdminExtra();
+          renderAll();
+        }
+      } catch (err) {
+        console.error(err);
+        document.getElementById("sessionInfo").textContent = "خطا در ارتباط با سرور";
+      }
+    }
+
+    async function loadAdminExtra() {
+      try {
+        const data = await postJSON({ action: "getAdminData", token: adminToken });
+        if (data.status === "success") {
+          adminExtra = new Map((data.players || []).map(p => [String(p.id), { receiptUrl: p.receiptUrl || "" }]));
+        } else if (data.code === "auth" || data.code === "locked") {
+          adminLogout();
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // ---------- محاسبه سهم ----------
+    // ثابت‌ها (مگر غایب باشند) + بازیکنان عادیِ حاضر + مهمان‌ها
+    function calcShare() {
+      const total = Number(state.settings.totalRent || 0);
+      const fixed = state.players.filter(p => p.fixed && p.status !== "absent").length;
+      const others = state.players.filter(p => !p.fixed && p.status === "present").length;
+      const guests = state.guests.length;
+      const n = fixed + others + guests;
+      return { total, n, fixed, others, guests, share: n > 0 ? Math.round(total / n) : total };
+    }
+
+    function renderAdminShare() {
+      const c = calcShare();
+      document.getElementById("adminRentText").textContent = formatMoney(c.total);
+      document.getElementById("adminCountText").textContent = c.n + " نفر";
+      document.getElementById("adminShareText").textContent = c.n > 0 ? formatMoney(c.share) : "—";
+      document.getElementById("adminCountDetail").textContent =
+        `ثابت: ${c.fixed} • حاضرِ عادی: ${c.others} • مهمان: ${c.guests}`;
+    }
+
+    function renderAll() {
+      const s = state.settings;
+      document.getElementById("sessionInfo").textContent = `${s.date || ""} | ${s.time || ""}`;
+      document.getElementById("locationText").textContent = s.location || "نامشخص";
+      document.getElementById("dateTimeText").textContent = `${s.date || ""} - ${s.time || ""}`;
+      document.getElementById("cardNumberText").textContent = s.cardNumber || "-";
+      document.getElementById("cardOwnerText").textContent = s.cardOwner ? `به‌نام: ${s.cardOwner}` : "";
+
+      const calc = calcShare();
+      const totalRent = calc.total;
+      const presentCount = calc.n;
+      const share = calc.share;
+      document.getElementById("perPlayerShare").textContent = formatMoney(share);
+      document.getElementById("rentSummary").textContent = `کل اجاره: ${formatMoney(totalRent)} (${presentCount} نفر حاضر/مهمان)`;
+
+      renderPlayers();
+      renderGuests();
+      if (adminToken) { renderAdminShare(); renderAdminPlayers(); }
+    }
+
+    function renderPlayers() {
+      const container = document.getElementById("playersList");
+      document.getElementById("playersCountBadge").textContent = `${state.players.length} نفر`;
+      document.getElementById("tabPlayersCount").textContent = state.players.length;
+      if (!state.players.length) {
+        container.innerHTML = `<div class="text-sm text-slate-400 col-span-full">هنوز بازیکنی ثبت نشده است.</div>`;
+        return;
+      }
+
+      const statusMap = {
+        present: { label: "✅ حاضر", cls: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" },
+        absent: { label: "❌ غایب", cls: "bg-rose-500/20 text-rose-300 border-rose-500/30" },
+        unknown: { label: "❓ نامشخص", cls: "bg-slate-700/60 text-slate-300 border-slate-600" }
+      };
+
+      const payMap = {
+        approved: { label: "تایید شده", cls: "text-emerald-400" },
+        pending: { label: "در انتظار تایید", cls: "text-amber-300" },
+        unpaid: { label: "پرداخت نشده", cls: "text-rose-400" }
+      };
+
+      container.innerHTML = state.players.map(p => {
+        const st = pick(statusMap, p.status, statusMap.unknown);
+        const py = pick(payMap, p.verified, payMap.unpaid);
+        const avatarSrc = safeUrl(p.avatarUrl);
+        const avatarHtml = avatarSrc
+          ? `<img src="${escapeHtml(avatarSrc)}" alt="${escapeHtml(p.name)}" referrerpolicy="no-referrer" class="w-11 h-11 rounded-full object-cover border border-white/15" />`
+          : `<div class="w-11 h-11 rounded-full bg-slate-800 flex items-center justify-center text-base font-bold border border-white/10">${escapeHtml((p.name || "؟")[0])}</div>`;
+        // لینک فیش فقط برای مدیرِ واردشده نمایش داده می‌شود
+        const extra = adminToken ? adminExtra.get(String(p.id)) : null;
+        const receiptHref = extra ? safeUrl(extra.receiptUrl) : "";
+
+        return `
+          <div class="rounded-xl bg-slate-900/80 border border-white/10 p-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              ${avatarHtml}
+              <div class="min-w-0">
+                <div class="font-bold text-sm text-white truncate">${escapeHtml(p.name)}</div>
+                <div class="text-xs text-slate-400">${p.fixed ? "📌 ثابت • " : ""}${p.payType === "monthly" ? "ماهانه" : "جلسه‌ای"} • <span class="${py.cls}">${py.label}</span></div>
+                ${p.paidAmount ? `<div class="text-[11px] text-amber-300 mt-0.5">${escapeHtml(formatMoney(p.paidAmount))}</div>` : ""}
+              </div>
+            </div>
+            <div class="flex flex-col items-end gap-1.5 shrink-0">
+              <span class="text-xs px-2.5 py-1 rounded-lg border ${st.cls}">${st.label}</span>
+              ${receiptHref ? `<a href="${escapeHtml(receiptHref)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-sky-400 underline">مشاهده فیش</a>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderGuests() {
+      const container = document.getElementById("guestsList");
+      document.getElementById("guestsCountBadge").textContent = `${state.guests.length} مهمان`;
+      document.getElementById("tabGuestsCount").textContent = state.guests.length;
+      if (!state.guests.length) {
+        container.innerHTML = `<div class="text-sm text-slate-400 col-span-full">مهمانی ثبت نشده است.</div>`;
+        return;
+      }
+
+      container.innerHTML = state.guests.map(g => `
+        <div class="rounded-xl bg-slate-900/80 border border-white/10 p-3 flex items-center justify-between gap-2">
+          <div>
+            <div class="font-bold text-sm text-white">${escapeHtml(g.guestName)}</div>
+            <div class="text-xs text-slate-400">دعوت‌شده توسط: ${escapeHtml(g.invitedBy)}</div>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-lg ${g.paidStatus === "paid" ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">
+            ${g.paidStatus === "paid" ? "تسویه شده" : "در انتظار"}
+          </span>
+        </div>
+      `).join("");
+    }
+
+    // ---------- ثبت بازیکن و مهمان ----------
+    async function submitPlayer(e) {
+      e.preventDefault();
+      const btn = document.getElementById("submitPlayerBtn");
+      const feedback = document.getElementById("formFeedback");
+      btn.disabled = true;
+      btn.textContent = "در حال ارسال...";
+      feedback.textContent = "";
+
+      try {
+        const payload = {
+          action: "upsertPlayer",
+          name: document.getElementById("playerName").value.trim(),
+          phone: document.getElementById("playerPhone").value.trim(),
+          status: document.getElementById("playerStatus").value,
+          payType: document.getElementById("playerPayType").value,
+          paidAmount: document.getElementById("paidAmount").value,
+          receiptBase64,
+          avatarBase64
+        };
+
+        const data = await postJSON(payload);
+        if (data.status === "success") {
+          receiptBase64 = "";
+          avatarBase64 = "";
+          document.getElementById("receiptName").textContent = "انتخاب";
+          document.getElementById("avatarName").textContent = "انتخاب";
+          document.getElementById("receiptInput").value = "";
+          document.getElementById("avatarInput").value = "";
+          document.getElementById("paidAmount").value = "";
+          feedback.textContent = data.note ? "✅ ثبت شد. " + data.note : "✅ اطلاعات با موفقیت ثبت شد.";
+          await refreshData();
+        } else {
+          feedback.textContent = "❌ " + (data.message || "خطا در ثبت اطلاعات");
+        }
+      } catch (err) {
+        console.error(err);
+        feedback.textContent = "❌ خطای ارتباط با سرور";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "💾 ثبت اطلاعات";
+      }
+    }
+
+    async function submitGuest(e) {
+      e.preventDefault();
+      const guestName = document.getElementById("guestName").value.trim();
+      const invitedBy = document.getElementById("invitedBy").value.trim();
+      if (!guestName || !invitedBy) return;
+
+      try {
+        const data = await postJSON({ action: "addGuest", guestName, invitedBy });
+        if (data.status !== "success") {
+          alert(data.message || "خطا در افزودن مهمان");
+          return;
+        }
+      } catch (err) {
+        alert("خطای ارتباط با سرور");
+        return;
+      }
+      document.getElementById("guestName").value = "";
+      document.getElementById("invitedBy").value = "";
+      await refreshData();
+    }
+
+    // ---------- پنل مدیر ----------
+    function openAdminModal() {
+      const modal = document.getElementById("adminModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeAdminModal() {
+      const modal = document.getElementById("adminModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function adminLogout() {
+      adminToken = "";
+      adminExtra = new Map();
+      document.getElementById("adminPasswordInput").value = "";
+      document.getElementById("adminPanelBox").classList.add("hidden");
+      document.getElementById("adminLoginBox").classList.remove("hidden");
+      document.getElementById("adminLoginError").textContent = "نشست شما منقضی شد، دوباره وارد شوید.";
+      renderPlayers();
+    }
+
+    async function loginAdmin() {
+      const passEl = document.getElementById("adminPasswordInput");
+      const errEl = document.getElementById("adminLoginError");
+      errEl.textContent = "";
+
+      try {
+        const data = await postJSON({ action: "checkAdmin", password: passEl.value });
+        if (data.status === "success" && data.token) {
+          adminToken = data.token;
+          passEl.value = "";
+          document.getElementById("adminLoginBox").classList.add("hidden");
+          document.getElementById("adminPanelBox").classList.remove("hidden");
+          await loadAdminExtra();
+          fillSettingsInputs();
+          renderAdminShare();
+          renderAdminPlayers();
+          renderPlayers();
+        } else if (data.status === "success") {
+          errEl.textContent = "اسکریپت سرور باید به‌روزرسانی شود.";
+        } else {
+          errEl.textContent = data.message || "رمز اشتباه است";
+        }
+      } catch (err) {
+        console.error(err);
+        errEl.textContent = "خطای ارتباط با سرور";
+      }
+    }
+
+    function fillSettingsInputs() {
+      const s = state.settings;
+      document.getElementById("setDate").value = s.date || "";
+      document.getElementById("setTime").value = s.time || "";
+      document.getElementById("setLocation").value = s.location || "";
+      document.getElementById("setCardNumber").value = s.cardNumber || "";
+      document.getElementById("setCardOwner").value = s.cardOwner || "";
+      document.getElementById("setTotalRent").value = s.totalRent || "";
+      document.getElementById("setMonthSessions").value = s.monthSessions || "4";
+    }
+
+    async function saveSettingsAdmin() {
+      if (!adminToken) return;
+      try {
+        const data = await postJSON({
+          action: "adminAction",
+          token: adminToken,
+          subAction: "updateSettings",
+          newPassword: document.getElementById("setNewPassword").value,
+          settings: {
+            date: document.getElementById("setDate").value,
+            time: document.getElementById("setTime").value,
+            location: document.getElementById("setLocation").value,
+            cardNumber: document.getElementById("setCardNumber").value,
+            cardOwner: document.getElementById("setCardOwner").value,
+            totalRent: document.getElementById("setTotalRent").value,
+            monthSessions: document.getElementById("setMonthSessions").value
+          }
+        });
+        if (data.status !== "success") {
+          if (data.code === "auth" || data.code === "locked") { adminLogout(); return; }
+          alert(data.message || "خطا در ذخیره تنظیمات");
+          return;
+        }
+        if (data.token) adminToken = data.token;
+        document.getElementById("setNewPassword").value = "";
+        await refreshData();
+        alert("تنظیمات ذخیره شد.");
+      } catch (err) {
+        alert("خطای ارتباط با سرور");
+      }
+    }
+
+    async function runAdminAction(subAction, extra = {}) {
+      if (!adminToken) return false;
+      if (subAction === "resetWeek" && !confirm("ریست هفتگی انجام شود؟ وضعیت حضور و مهمان‌ها پاک می‌شود (بازیکنان ثابت حذف نمی‌شوند). از اطلاعات فعلی یک نسخه پشتیبان در شیت ساخته می‌شود.")) return false;
+      if (subAction === "resetMonth" && !confirm("ریست کامل سر برج انجام شود؟ همه پرداخت‌ها و وضعیت‌ها پاک می‌شود (بازیکنان ثابت حذف نمی‌شوند). از اطلاعات فعلی یک نسخه پشتیبان در شیت ساخته می‌شود.")) return false;
+      if (subAction === "deletePlayer" && !confirm("این بازیکن حذف شود؟")) return false;
+
+      try {
+        const data = await postJSON({ action: "adminAction", token: adminToken, subAction, ...extra });
+        if (data.status !== "success") {
+          if (data.code === "auth" || data.code === "locked") { adminLogout(); return false; }
+          alert(data.message || "خطا در انجام عملیات");
+          return false;
+        }
+      } catch (err) {
+        alert("خطای ارتباط با سرور");
+        return false;
+      }
+      await refreshData();
+      return true;
+    }
+
+    async function adminAddPlayerUI() {
+      const input = document.getElementById("adminNewPlayerName");
+      const name = input.value.trim();
+      if (!name) return;
+      if (await runAdminAction("adminAddPlayer", { name })) input.value = "";
+    }
+
+    document.getElementById("adminNewPlayerName").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); adminAddPlayerUI(); }
+    });
+
+    function renderAdminPlayers() {
+      const box = document.getElementById("adminPlayersList");
+      const icon = { present: "✅", absent: "❌", unknown: "❓" };
+      box.innerHTML = `<h4 class="text-sm font-bold text-amber-300">🧾 تایید پرداخت و مدیریت بازیکنان</h4>` +
+        state.players.map(p => `
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 p-2.5 rounded-xl border border-white/10 text-xs">
+            <span class="font-bold">${pick(icon, p.status, "❓")} ${p.fixed ? "📌 " : ""}${escapeHtml(p.name)} (${escapeHtml(p.verified)})</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button data-act="setStatus" data-status="present" data-id="${escapeHtml(p.id)}" class="px-2.5 py-1 rounded bg-sky-700">حاضر</button>
+              <button data-act="setStatus" data-status="absent" data-id="${escapeHtml(p.id)}" class="px-2.5 py-1 rounded bg-slate-600">غایب</button>
+              <button data-act="toggleFixed" data-fixed="${p.fixed ? "0" : "1"}" data-id="${escapeHtml(p.id)}" class="px-2.5 py-1 rounded ${p.fixed ? "bg-amber-500 text-slate-950" : "bg-slate-700"}">📌 ثابت</button>
+              <button data-act="verifyPayment" data-status="approved" data-id="${escapeHtml(p.id)}" class="px-2.5 py-1 rounded bg-emerald-600">تایید</button>
+              <button data-act="verifyPayment" data-status="unpaid" data-id="${escapeHtml(p.id)}" class="px-2.5 py-1 rounded bg-rose-600">رد</button>
+              <button data-act="deletePlayer" data-id="${escapeHtml(p.id)}" class="px-2.5 py-1 rounded bg-slate-700">حذف</button>
+            </div>
+          </div>
+        `).join("");
+    }
+
+    document.getElementById("adminPlayersList").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-act]");
+      if (!btn) return;
+      const act = btn.dataset.act;
+      if (act === "verifyPayment") {
+        runAdminAction("verifyPayment", { id: btn.dataset.id, verifiedStatus: btn.dataset.status });
+      } else if (act === "setStatus") {
+        runAdminAction("setPlayerStatus", { id: btn.dataset.id, newStatus: btn.dataset.status });
+      } else if (act === "toggleFixed") {
+        runAdminAction("setPlayerFixed", { id: btn.dataset.id, fixed: btn.dataset.fixed === "1" });
+      } else if (act === "deletePlayer") {
+        runAdminAction("deletePlayer", { id: btn.dataset.id });
+      }
+    });
+
+    // ---------- تب‌ها ----------
+    const TAB_ACTIVE = "flex-1 px-3 py-2.5 rounded-xl bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold transition";
+    const TAB_INACTIVE = "flex-1 px-3 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-medium transition";
+
+    function switchTab(name) {
+      document.querySelectorAll("[data-tab-panel]").forEach(sec => {
+        sec.classList.toggle("hidden", sec.dataset.tabPanel !== name);
+      });
+      document.querySelectorAll("#tabBar [data-tab]").forEach(btn => {
+        const on = btn.dataset.tab === name;
+        btn.className = on ? TAB_ACTIVE : TAB_INACTIVE;
+        btn.setAttribute("aria-selected", on ? "true" : "false");
+      });
+    }
+
+    switchTab("register");
+    refreshData();
+  </script>
+</body>
+</html>
